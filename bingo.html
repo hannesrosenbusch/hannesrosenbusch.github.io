@@ -1,0 +1,186 @@
+---
+permalink: /bingo
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A personal bingo card with progress saved in your browser.">
+    <title>Bingo</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Arial, sans-serif;
+            background: #171717;
+            color: #f7f3eb;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem 1rem;
+            display: grid;
+            place-items: center;
+        }
+
+        main {
+            width: min(100%, 760px);
+        }
+
+        h1 {
+            margin: 0 0 0.5rem;
+            text-align: center;
+            font-family: Georgia, serif;
+            font-size: clamp(2rem, 6vw, 3rem);
+        }
+
+        .instructions,
+        #save-status {
+            text-align: center;
+            color: #d3c9b8;
+        }
+
+        .instructions {
+            margin: 0 0 1.5rem;
+        }
+
+        #save-status {
+            min-height: 1.25rem;
+            margin: 1rem 0 0;
+            font-size: 0.9rem;
+        }
+
+        .bingo-card {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.65rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .bingo-cell {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            padding: 0.75rem;
+            border: 1px solid #806c50;
+            border-radius: 0.6rem;
+            background: #30291f;
+            color: #f7f3eb;
+            font: inherit;
+            font-size: clamp(0.75rem, 2.5vw, 1rem);
+            cursor: pointer;
+            transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+        }
+
+        .bingo-cell:hover {
+            border-color: #e4bd76;
+            transform: translateY(-2px);
+        }
+
+        .bingo-cell[aria-pressed="true"] {
+            border-color: #e4bd76;
+            background: #745a30;
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+        }
+
+        .bingo-cell[aria-pressed="true"]::after {
+            position: absolute;
+            right: 0.4rem;
+            bottom: 0.4rem;
+            width: 2rem;
+            aspect-ratio: 5 / 3;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 2px;
+            background: url("/assets/images/trash.svg") center / cover no-repeat;
+            content: "";
+        }
+
+        .bingo-cell:focus-visible {
+            outline: 3px solid #f4d28f;
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 420px) {
+            .bingo-card {
+                gap: 0.4rem;
+            }
+
+            .bingo-cell {
+                padding: 0.35rem;
+                border-radius: 0.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Bingo</h1>
+        <p class="instructions">Tap a square to mark it. Your progress is saved in this browser.</p>
+        <ol class="bingo-card" aria-label="Bingo card">
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Got called "luv", "dear", or equivalent</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Ate a British dish</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Ate a British sweet/dessert</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Took the tube</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Built feelings for someone without expressing them</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Talked about football</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Heard a self-deprecating joke</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Got/Saw a sunburn</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Drank tea</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Drank British beer</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Sung a British song</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Apologized needlessly</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Heard British swearing</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Got rained on</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Was passive aggressive</button></li>
+            <li><button class="bingo-cell" type="button" aria-pressed="false">Avoided confrontation</button></li>
+        </ol>
+        <p id="save-status" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+        const storageKey = 'hannes-bingo-progress-v1';
+        const cells = Array.from(document.querySelectorAll('.bingo-cell'));
+        const saveStatus = document.getElementById('save-status');
+
+        try {
+            const savedProgress = localStorage.getItem(storageKey);
+
+            if (savedProgress !== null) {
+                const progress = JSON.parse(savedProgress);
+                if (!Array.isArray(progress) || progress.length !== cells.length ||
+                    !progress.every(value => typeof value === 'boolean')) {
+                    throw new Error('Saved progress has an unexpected format.');
+                }
+
+                progress.forEach((isChecked, index) => {
+                    cells[index].setAttribute('aria-pressed', String(isChecked));
+                });
+            }
+        } catch (error) {
+            saveStatus.textContent = 'Saved progress could not be loaded. Marked squares may not persist.';
+        }
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                const isChecked = cell.getAttribute('aria-pressed') !== 'true';
+                cell.setAttribute('aria-pressed', String(isChecked));
+
+                try {
+                    const progress = cells.map(item => item.getAttribute('aria-pressed') === 'true');
+                    localStorage.setItem(storageKey, JSON.stringify(progress));
+                    saveStatus.textContent = 'Progress saved in this browser.';
+                } catch (error) {
+                    saveStatus.textContent = 'Progress could not be saved in this browser.';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
